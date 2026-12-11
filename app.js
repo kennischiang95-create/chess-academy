@@ -17,7 +17,7 @@ function stats(id,arr){$(id).replaceChildren(...arr.map(([label,value])=>{let d=
 function feedback(id,msg,kind=''){$(id).textContent=msg;$(id).className='feedback '+kind}
 function percent(a,b){return b?Math.round(a/b*100)+'%':'—'}
 function progress(id,a,b){$(id).style.width=(b?a/b*100:0)+'%'}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['movement','coord','piece','pgn','notation'].forEach(id=>$(id).hidden=id!==b.dataset.tab)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['movement','coord','piece','pgn','notation','tactics','review'].forEach(id=>$(id).hidden=id!==b.dataset.tab)});
 // 座標
 let C;function cNew(){C={questions:shuffle(all64).slice(0,+$('c-count').value),pos:0,first:0,miss:0,dirty:false,wrong:-1,flip:rand(2)===1,changed:false};feedback('c-feedback','先找到指定格子，不限時間。');cRender()}
 function cRender(){let done=C.pos===C.questions.length;let mode=$('c-view').value;const flipped=mode==='random'?C.flip:mode==='b';const orientation=$('c-orientation');orientation.classList.toggle('is-black',flipped);$('c-board').classList.toggle('black-view',flipped);$('c-side-icon').textContent=flipped?'♚':'♔';$('c-side-title').textContent=flipped?'黑方視角｜黑方在下':'白方視角｜白方在下';$('c-side-detail').textContent=flipped?'棋盤已旋轉 180°，數字方向相反':'棋盤維持標準方向';$('c-side-change').hidden=!(mode==='random'&&C.changed&&!done); $('c-target').textContent=done?'完成':sq(C.questions[C.pos]);stats('c-stats',[['進度',C.pos+'/'+C.questions.length],['首答正確率',percent(C.first,C.pos)],['錯誤點擊',C.miss]]);progress('c-progress',C.pos,C.questions.length);renderBoard('c-board',{flip:mode==='random'?C.flip:mode==='b',axes:$('c-axes').checked,labels:$('c-labels').checked,disabled:done,highlight:{[C.wrong]:'wrong'},click:i=>{if(i===C.questions[C.pos]){if(!C.dirty)C.first++;C.pos++;C.dirty=false;C.wrong=-1;const oldFlip=C.flip;C.flip=rand(2)===1;C.changed=oldFlip!==C.flip;feedback('c-feedback',C.pos===C.questions.length?'本輪完成！首答正確率 '+percent(C.first,C.pos)+'。':'答對了！下一題。','good')}else{C.miss++;C.dirty=true;C.wrong=i;feedback('c-feedback','你點了 '+sq(i)+'，請再找一次。','bad')}cRender()}})}
@@ -93,6 +93,7 @@ function lRender(){let quiz=L.mode==='quiz';$('l-board').classList.toggle('drag-
  $('l-reset').hidden=quiz;$('l-hint').hidden=!quiz;$('l-next').hidden=!quiz;$('l-hint').disabled=!!(quiz&&(complete||L.finished));$('l-next').disabled=!!(quiz&&(!complete||L.finished));$('l-next').textContent=quiz&&L.pos===L.questions.length-1?'完成本輪':'下一題';
  if(!quiz){$('l-rule').textContent=topic.rule;$('l-note').textContent=topic.note}else{stats('l-stats',[['進度',(L.finished?L.questions.length:L.pos+(complete?1:0))+'/'+L.questions.length],['首答全對',percent(L.first,L.finished?L.questions.length:L.pos+(complete?1:0))],['錯誤點擊',L.miss]]);progress('l-progress',L.pos+(complete&&!L.finished?1:0),L.questions.length);$('l-remaining').textContent=L.finished?'本輪已完成。':'已找出 '+L.found.length+' / '+targets.length+' 個合法目的地。'}
  renderBoard('l-board',{state:s,axes:$('l-axes').checked,labels:$('l-labels').checked,disabled:quiz?L.finished||complete:L.moved||!!L.pending,highlight:high,drag:quiz,targets:quiz?(L.reveal?targets.filter(i=>!L.found.includes(i)):[]):(!$('l-targets').checked||L.moved?[]:targets),click:lClick});
+ if(typeof updateLessonMaterial==='function')updateLessonMaterial(s,quiz,at);
  let box=$('l-promotion');box.hidden=quiz||!L.pending;box.replaceChildren();if(!quiz&&L.pending){for(let m of L.pending){let b=el('button','btn',names[m[2].toUpperCase()]);b.onclick=()=>lApply(m);box.append(b)}let b=el('button','btn','取消');b.onclick=()=>{L.pending=null;lRender()};box.append(b)}
 }
 function lApply(m){let old=L.s;L.s=apply(old,m);L.at=m[1];L.moved=true;L.pending=null;L.wrong=-1;feedback('l-feedback',moveLabel(old,m)+'：'+describe(old,m)+' 可重置後試其他合法走法。','good');lRender()}
@@ -153,4 +154,4 @@ $('n-next').onclick=()=>{if(NQ.answer!==null){NQ.pos++;NQ.answer=null;nRender()}
 
 cNew();pNew();randomOpening();lTeach();
 if ($('c-board').children.length!==64 || $('p-choices').children.length!==6 || $('m-board').children.length!==64 || $('l-board').children.length!==64) throw Error('訓練介面初始化不完整');
-$('trainer').hidden=false;$('startup').hidden=true;document.documentElement.setAttribute('data-trainer-ready','true');
+// New study.js completes initialization.
